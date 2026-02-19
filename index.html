@@ -1247,53 +1247,62 @@
             document.getElementById('dashboard-screen').classList.add('active');
         }
 
-                                        // Kéo dữ liệu qua trạm trung chuyển CodeTabs (Siêu ổn định)
-        function fetchToolData() {
-            let targetUrl = encodeURIComponent('https://sunwindatavip-jrv2.onrender.com/sunlon');
-            let proxyUrl = 'https://api.codetabs.com/v1/proxy?quest=' + targetUrl;
+                                                // ================= KÉO DỮ LIỆU TỰ ĐỘNG VỚI HỆ THỐNG 3 TRẠM DỰ PHÒNG =================
+        async function fetchToolData() {
+            const targetUrl = 'https://sunwindatavip-jrv2.onrender.com/sunlon';
+            
+            // Danh sách 3 trạm trung chuyển (Hỏng trạm này code tự động nhảy trạm khác)
+            const proxies = [
+                'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl),
+                'https://corsproxy.io/?' + encodeURIComponent(targetUrl),
+                'https://api.codetabs.com/v1/proxy?quest=' + targetUrl 
+            ];
 
-            fetch(proxyUrl)
-            .then(res => {
-                if (!res.ok) throw new Error('Lỗi đường truyền');
-                return res.json();
-            })
-            .then(data => {
-                if(data && data.length > 0) {
-                    let latest = data[0]; // Lấy kết quả mới nhất
-                    
-                    document.getElementById('tool-phien').innerText = "#" + latest.phien;
-                    
-                    let kqRaw = latest.ketqua; 
-                    let parts = kqRaw.split('-');
-                    let kqText = kqRaw;
-                    let color = "#00ff00";
+            let data = null;
 
-                    if(parts.length === 2) {
-                        let score = parts[0]; 
-                        let type = parts[1].toLowerCase(); 
-                        
-                        if(type === 't') { 
-                            kqText = "TÀI - " + score; 
-                            color = "#ffdb58"; 
-                        } else if(type === 'x') { 
-                            kqText = "XỈU - " + score; 
-                            color = "#00ffff"; 
-                        }
+            // Vòng lặp rà soát từng trạm
+            for (let i = 0; i < proxies.length; i++) {
+                try {
+                    let response = await fetch(proxies[i]);
+                    if (response.ok) {
+                        data = await response.json();
+                        break; // Nếu lấy được data thì phá vòng lặp, không cần quét trạm tiếp theo
                     }
-                    
-                    let kqEl = document.getElementById('tool-ketqua');
-                    kqEl.innerText = kqText;
-                    kqEl.style.color = color;
-                    kqEl.style.textShadow = `0 0 15px ${color}`;
+                } catch (error) {
+                    console.log("Trạm " + (i+1) + " bận, đang chuyển trạm...");
                 }
-            })
-            .catch(err => {
-                console.log("Trạng thái: ", err.message);
-                document.getElementById('tool-phien').innerText = "Đang kết nối...";
+            }
+
+            // Nếu lấy được dữ liệu thành công
+            if (data && data.length > 0) {
+                let latest = data[0]; 
+                document.getElementById('tool-phien').innerText = "#" + latest.phien;
+                
+                let kqRaw = latest.ketqua; 
+                let parts = kqRaw.split('-');
+                let kqText = kqRaw;
+                let color = "#00ff00";
+
+                if(parts.length === 2) {
+                    let score = parts[0]; 
+                    let type = parts[1].toLowerCase(); 
+                    
+                    if(type === 't') { kqText = "TÀI - " + score; color = "#ffdb58"; } 
+                    else if(type === 'x') { kqText = "XỈU - " + score; color = "#00ffff"; }
+                }
+                
+                let kqEl = document.getElementById('tool-ketqua');
+                kqEl.innerText = kqText;
+                kqEl.style.color = color;
+                kqEl.style.textShadow = `0 0 15px ${color}`;
+            } else {
+                // Nếu cả 3 trạm đều không lấy được (Do Server Render đang ngủ)
+                document.getElementById('tool-phien').innerText = "Đang đánh thức máy chủ...";
                 document.getElementById('tool-ketqua').innerText = "CHỜ";
                 document.getElementById('tool-ketqua').style.color = "#ffdb58";
-            });
+            }
         }
+
 
 
     </script>
